@@ -1,0 +1,25 @@
+daily-closer/
+├── main.py                  # Entry point
+├── config.py                # App settings, API keys
+├── requirements.txt
+├── .env                     # API keys (gitignored)
+├── .gitignore
+│
+├── core/
+│   ├── sheets_reader.py     # Google Sheets API integration
+│   ├── point_engine.py      # Scoring logic
+│   ├── aar_store.py         # AAR data persistence
+│   ├── learn_log.py         # Lesson tracking + priority queue
+│   └── ai_advisor.py        # Claude API integration
+│
+├── ui/
+│   ├── app.py               # Main window + screen router
+│   ├── home_screen.py       # Timeline + today's stats
+│   ├── end_day_screen.py    # Points animation + transition
+│   ├── aar_screen.py        # AAR review form
+│   ├── learn_log_screen.py  # Lessons list + add/edit
+│   └── theme.py             # Colors, fonts, game-like style
+│
+└── data/
+    ├── aar_log.json         # Stored AARs
+    └── learn_log.json       # Lesson priority queue
