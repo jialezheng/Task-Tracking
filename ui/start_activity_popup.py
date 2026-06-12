@@ -1,5 +1,6 @@
 """
 ui/start_activity_popup.py — Popup for starting a new activity session.
+Centered on screen. Type has fixed symbol. Color is user's choice.
 """
 
 import customtkinter as ctk
@@ -31,22 +32,23 @@ STARTER_SUGGESTIONS = [
 class StartActivityPopup(ctk.CTkToplevel):
     def __init__(self, parent, on_start: callable):
         super().__init__(parent)
-        self.on_start = on_start
+        self.on_start        = on_start
         self._selected_color = PRESET_COLORS[0]
         self._selected_code  = "L"
         self._more_colors_open = False
 
         self.title("Start Activity")
-        self.geometry("500x660")
+        self.geometry("500x680")
         self.resizable(False, False)
         self.configure(fg_color=COLOR["bg"])
         self.grab_set()
         self.focus()
 
+        # Center on screen
         self.update_idletasks()
-        px = parent.winfo_rootx() + parent.winfo_width()  // 2 - 250
-        py = parent.winfo_rooty() + parent.winfo_height() // 2 - 330
-        self.geometry(f"+{px}+{py}")
+        sw = self.winfo_screenwidth()
+        sh = self.winfo_screenheight()
+        self.geometry(f"+{sw // 2 - 250}+{sh // 2 - 340}")
 
         self._build()
 
@@ -58,7 +60,6 @@ class StartActivityPopup(ctk.CTkToplevel):
         scroll.pack(fill="both", expand=True, padx=PAD["lg"], pady=PAD["lg"])
         scroll.grid_columnconfigure(0, weight=1)
         self._scroll = scroll
-
         row = 0
 
         # ── Title ──────────────────────────────────────────────────────────
@@ -88,7 +89,8 @@ class StartActivityPopup(ctk.CTkToplevel):
             corner_radius=RADIUS["md"],
             height=42,
         )
-        self._name_entry.grid(row=row, column=0, sticky="ew", pady=(0, PAD["sm"]))
+        self._name_entry.grid(row=row, column=0, sticky="ew",
+                              pady=(0, PAD["sm"]))
         row += 1
 
         # ── Suggestions ────────────────────────────────────────────────────
@@ -99,28 +101,29 @@ class StartActivityPopup(ctk.CTkToplevel):
         row += 1
 
         suggestions_frame = ctk.CTkFrame(scroll, fg_color=COLOR["transparent"])
-        suggestions_frame.grid(row=row, column=0, sticky="ew", pady=(0, PAD["md"]))
+        suggestions_frame.grid(row=row, column=0, sticky="ew",
+                               pady=(0, PAD["md"]))
         row += 1
 
-        past_names   = self._get_past_task_names()
-        all_suggestions = list(dict.fromkeys(past_names + STARTER_SUGGESTIONS))
-
-        for i, suggestion in enumerate(all_suggestions[:9]):
+        past        = self._get_past_task_names()
+        all_sugg    = list(dict.fromkeys(past + STARTER_SUGGESTIONS))
+        self._suggestion_buttons: list[ctk.CTkButton] = []
+        for i, s in enumerate(all_sugg[:9]):
             col = i % 3
             r   = i // 3
             btn = ctk.CTkButton(
-                suggestions_frame,
-                text=suggestion,
+                suggestions_frame, text=s,
                 font=FONT["small"],
                 fg_color=COLOR["bg_elevated"],
                 hover_color=COLOR["primary_light"],
                 text_color=COLOR["text_primary"],
                 corner_radius=RADIUS["pill"],
                 height=30,
-                command=lambda s=suggestion: self._name_var.set(s),
             )
+            btn.configure(command=lambda v=s, b=btn: self._select_suggestion(v, b))
             btn.grid(row=r, column=col, padx=(0, PAD["xs"]), pady=2, sticky="ew")
             suggestions_frame.grid_columnconfigure(col, weight=1)
+            self._suggestion_buttons.append(btn)
 
         # ── Activity type ──────────────────────────────────────────────────
         make_label(scroll, "ACTIVITY TYPE", style="small_bold",
@@ -134,22 +137,20 @@ class StartActivityPopup(ctk.CTkToplevel):
         row += 1
 
         self._code_buttons: dict[str, ctk.CTkButton] = {}
-        for i, (code, (label, _, _)) in enumerate(PROGRESS_CODES.items()):
-            col = i % 3
-            r   = i // 3
+        for i, (code, (label, symbol, clr, _)) in enumerate(PROGRESS_CODES.items()):
             btn = ctk.CTkButton(
                 code_frame,
-                text=f"{code} · {label}",
+                text=label,
                 font=FONT["small_bold"],
                 fg_color=COLOR["bg_elevated"],
                 hover_color=COLOR["primary_light"],
                 text_color=COLOR["text_primary"],
                 corner_radius=RADIUS["md"],
-                height=36,
+                height=40,
                 command=lambda c=code: self._select_code(c),
             )
-            btn.grid(row=r, column=col, padx=(0, PAD["xs"]), pady=2, sticky="ew")
-            code_frame.grid_columnconfigure(col, weight=1)
+            btn.grid(row=0, column=i, padx=(0, PAD["xs"]), sticky="ew")
+            code_frame.grid_columnconfigure(i, weight=1)
             self._code_buttons[code] = btn
 
         self._select_code("L")
@@ -167,9 +168,8 @@ class StartActivityPopup(ctk.CTkToplevel):
 
         self._color_swatches: dict[str, ctk.CTkButton] = {}
         for i, hex_color in enumerate(PRESET_COLORS):
-            swatch = ctk.CTkButton(
-                color_row,
-                text="",
+            sw = ctk.CTkButton(
+                color_row, text="",
                 width=36, height=36,
                 fg_color=hex_color,
                 hover_color=hex_color,
@@ -177,13 +177,11 @@ class StartActivityPopup(ctk.CTkToplevel):
                 border_width=0,
                 command=lambda c=hex_color: self._select_color(c),
             )
-            swatch.grid(row=0, column=i, padx=(0, PAD["xs"]))
-            self._color_swatches[hex_color] = swatch
+            sw.grid(row=0, column=i, padx=(0, PAD["xs"]))
+            self._color_swatches[hex_color] = sw
 
-        # "More Colors" button
         self._more_btn = ctk.CTkButton(
-            color_row,
-            text="＋",
+            color_row, text="＋",
             width=36, height=36,
             fg_color=COLOR["bg_elevated"],
             hover_color=COLOR["primary_light"],
@@ -192,7 +190,8 @@ class StartActivityPopup(ctk.CTkToplevel):
             corner_radius=RADIUS["md"],
             command=self._toggle_more_colors,
         )
-        self._more_btn.grid(row=0, column=len(PRESET_COLORS), padx=(PAD["xs"], 0))
+        self._more_btn.grid(row=0, column=len(PRESET_COLORS),
+                            padx=(PAD["xs"], 0))
 
         # Color preview strip
         self._color_preview = ctk.CTkFrame(
@@ -200,10 +199,11 @@ class StartActivityPopup(ctk.CTkToplevel):
             fg_color=self._selected_color,
             corner_radius=RADIUS["pill"],
         )
-        self._color_preview.grid(row=row, column=0, sticky="ew", pady=(0, PAD["sm"]))
+        self._color_preview.grid(row=row, column=0, sticky="ew",
+                                 pady=(0, PAD["sm"]))
         row += 1
 
-        # ── RGB sliders (hidden until "More Colors" clicked) ───────────────
+        # ── RGB sliders (hidden by default) ───────────────────────────────
         self._slider_frame = ctk.CTkFrame(
             scroll,
             fg_color=COLOR["bg_surface"],
@@ -211,31 +211,26 @@ class StartActivityPopup(ctk.CTkToplevel):
             border_width=1,
             border_color=COLOR["border"],
         )
-        # Not gridded yet — shown on demand
         self._slider_row_index = row
         row += 1
-
         self._build_rgb_sliders()
 
         # ── Start button ───────────────────────────────────────────────────
         make_button(
             scroll, "▶   START TRACKING",
             command=self._on_start,
-            style="primary",
-            height=48,
+            style="primary", height=48,
         ).grid(row=row, column=0, sticky="ew", pady=(PAD["sm"], 0))
 
+    # ── RGB sliders ────────────────────────────────────────────────────────
     def _build_rgb_sliders(self):
         f = self._slider_frame
-        f.grid_columnconfigure(1, weight=1)
-
-        # Parse current color into R, G, B
+        f.grid_columnconfigure(2, weight=1)
         r, g, b = self._hex_to_rgb(self._selected_color)
         self._r_var = ctk.IntVar(value=r)
         self._g_var = ctk.IntVar(value=g)
         self._b_var = ctk.IntVar(value=b)
 
-        # Live swatch inside slider panel
         self._rgb_preview = ctk.CTkFrame(
             f, width=40, height=40,
             fg_color=self._selected_color,
@@ -244,41 +239,34 @@ class StartActivityPopup(ctk.CTkToplevel):
         self._rgb_preview.grid(row=0, column=0, rowspan=3,
                                padx=PAD["md"], pady=PAD["md"])
 
-        channels = [
+        for i, (lbl, var, clr) in enumerate([
             ("R", self._r_var, "#FF4444"),
             ("G", self._g_var, "#44CC44"),
             ("B", self._b_var, "#4488FF"),
-        ]
-        for i, (label, var, clr) in enumerate(channels):
-            ctk.CTkLabel(
-                f, text=label, font=FONT["small_bold"],
-                text_color=clr, width=16,
-            ).grid(row=i, column=1, padx=(0, PAD["xs"]), pady=(PAD["sm"] if i == 0 else 2, 0))
-
-            slider = ctk.CTkSlider(
-                f, from_=0, to=255,
-                variable=var,
-                button_color=clr,
-                button_hover_color=clr,
-                progress_color=clr,
-                fg_color=COLOR["bg_elevated"],
+        ]):
+            ctk.CTkLabel(f, text=lbl, font=FONT["small_bold"],
+                         text_color=clr, width=16).grid(
+                row=i, column=1,
+                padx=(0, PAD["xs"]),
+                pady=(PAD["sm"] if i == 0 else 2, 0),
+            )
+            ctk.CTkSlider(
+                f, from_=0, to=255, variable=var,
+                button_color=clr, button_hover_color=clr,
+                progress_color=clr, fg_color=COLOR["bg_elevated"],
                 command=lambda _=None: self._on_slider_change(),
+            ).grid(row=i, column=2, sticky="ew",
+                   padx=(0, PAD["xs"]),
+                   pady=(PAD["sm"] if i == 0 else 2,
+                         PAD["md"] if i == 2 else 0))
+            ctk.CTkLabel(f, textvariable=var, font=FONT["mono"],
+                         text_color=COLOR["text_secondary"],
+                         width=30).grid(
+                row=i, column=3,
+                padx=(PAD["xs"], PAD["md"]),
+                pady=(PAD["sm"] if i == 0 else 2,
+                      PAD["md"] if i == 2 else 0),
             )
-            slider.grid(row=i, column=2, sticky="ew",
-                        padx=(0, PAD["md"]),
-                        pady=(PAD["sm"] if i == 0 else 2,
-                              PAD["md"] if i == 2 else 0))
-            f.grid_columnconfigure(2, weight=1)
-
-            # Numeric readout
-            lbl = ctk.CTkLabel(
-                f, textvariable=var,
-                font=FONT["mono"], text_color=COLOR["text_secondary"],
-                width=30,
-            )
-            lbl.grid(row=i, column=3, padx=(PAD["xs"], PAD["md"]),
-                     pady=(PAD["sm"] if i == 0 else 2,
-                           PAD["md"] if i == 2 else 0))
 
     def _toggle_more_colors(self):
         if self._more_colors_open:
@@ -295,26 +283,22 @@ class StartActivityPopup(ctk.CTkToplevel):
             self._more_btn.configure(text="✕")
 
     def _on_slider_change(self, *_):
-        r = self._r_var.get()
-        g = self._g_var.get()
-        b = self._b_var.get()
+        r, g, b   = self._r_var.get(), self._g_var.get(), self._b_var.get()
         hex_color = f"#{r:02X}{g:02X}{b:02X}"
         self._selected_color = hex_color
         self._color_preview.configure(fg_color=hex_color)
         self._rgb_preview.configure(fg_color=hex_color)
-        # Deselect preset swatches
-        for swatch in self._color_swatches.values():
-            swatch.configure(border_width=0)
+        for sw in self._color_swatches.values():
+            sw.configure(border_width=0)
 
     def _select_color(self, hex_color: str):
         self._selected_color = hex_color
         self._color_preview.configure(fg_color=hex_color)
-        for c, swatch in self._color_swatches.items():
-            swatch.configure(
+        for c, sw in self._color_swatches.items():
+            sw.configure(
                 border_width=3 if c == hex_color else 0,
                 border_color=COLOR["text_primary"],
             )
-        # Sync sliders if open
         r, g, b = self._hex_to_rgb(hex_color)
         self._r_var.set(r)
         self._g_var.set(g)
@@ -322,36 +306,53 @@ class StartActivityPopup(ctk.CTkToplevel):
         if hasattr(self, "_rgb_preview"):
             self._rgb_preview.configure(fg_color=hex_color)
 
+    def _select_suggestion(self, suggestion: str, btn: ctk.CTkButton):
+        """Highlight selected suggestion and set name field."""
+        # Reset all suggestion buttons
+        for b in self._suggestion_buttons:
+            b.configure(
+                fg_color=COLOR["bg_elevated"],
+                text_color=COLOR["text_primary"],
+                hover_color=COLOR["primary_light"],
+            )
+        # Highlight selected one
+        btn.configure(
+            fg_color=COLOR["primary"],
+            text_color=COLOR["text_on_primary"],
+            hover_color=COLOR["primary"],
+        )
+        self._name_var.set(suggestion)
+
+
     def _select_code(self, code: str):
         self._selected_code = code
         for c, btn in self._code_buttons.items():
             if c == code:
+                _, _, clr, _ = PROGRESS_CODES[c]
                 btn.configure(
-                    fg_color=COLOR["primary"],
-                    text_color=COLOR["text_on_primary"],
+                    fg_color=clr,
+                    text_color="#FFFFFF",
+                    hover_color=clr,  # no hover change when selected
                 )
             else:
                 btn.configure(
                     fg_color=COLOR["bg_elevated"],
                     text_color=COLOR["text_primary"],
+                    hover_color=COLOR["primary_light"],  # normal hover
                 )
+
 
     @staticmethod
     def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
-        hex_color = hex_color.lstrip("#")
-        if len(hex_color) != 6:
+        h = hex_color.lstrip("#")
+        if len(h) != 6:
             return (150, 100, 240)
-        return (
-            int(hex_color[0:2], 16),
-            int(hex_color[2:4], 16),
-            int(hex_color[4:6], 16),
-        )
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
     def _get_past_task_names(self) -> list[str]:
         try:
-            sessions = get_today().get("sessions", [])
             seen, unique = set(), []
-            for s in sessions:
+            for s in get_today().get("sessions", []):
                 n = s["name"]
                 if n not in seen:
                     seen.add(n)

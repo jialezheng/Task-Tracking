@@ -184,7 +184,7 @@ def _calculate_day_points(sessions: list) -> int:
     for s in sessions:
         code       = s.get("code", "X")
         minutes    = s.get("minutes", 0)
-        multiplier = PROGRESS_CODES.get(code, ("", "", 0))[2]
+        multiplier = PROGRESS_CODES.get(code, ("", "", "", 0))[3]
         hours      = minutes / 60
         total     += int(hours * multiplier * 10)  # *10 so 1h Learning = 100 pts
 

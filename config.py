@@ -43,14 +43,11 @@ QUARTER_TABS = [
 ]
 
 # ── Progress Codes ─────────────────────────────────────────────────────────
-# code -> (display label, color hex, point multiplier per hour)
+# code -> (display label, badge text, color hex, point multiplier per hour)
 PROGRESS_CODES = {
-    "L":  ("Learning / Study",      "#4A9EFF", 10),   # high value
-    "T":  ("Task Completed",        "#50C878", 8),    # productive
-    "R":  ("Reflection",            "#B388FF", 7),    # quality time
-    "M":  ("Meeting / Class",       "#FFD166", 5),    # moderate
-    "P":  ("Planning",              "#FF9F43", 4),    # low-medium
-    "X":  ("Unproductive",          "#888888", 0),    # zero points
+    "L": ("Learning / Studying", "LEARN", "#38BDF8", 10),
+    "T": ("Task Completed",      "TASK",  "#22C55E", 8),
+    "M": ("Meeting / Class",     "MEET",  "#F59E0B", 5),
 }
 
 # Fallback color for unknown codes

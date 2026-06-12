@@ -20,6 +20,8 @@ env/
 data/aar_log.json
 data/learn_log.json
 data/settings.json
+data/activities.json
+data/review_log.json
 
 # IDE
 .vscode/
@@ -30,3 +32,4 @@ data/settings.json
 # OS
 .DS_Store
 Thumbs.db
+
